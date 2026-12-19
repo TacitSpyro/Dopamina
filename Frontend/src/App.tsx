@@ -1,122 +1,133 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import pBranca from './assets/Adobe Express - file (2).png';
+import pPreta from './assets/Sem título.png';
 
-function App() {
-  const [count, setCount] = useState(0)
 
-  return (
+
+function Damas (){
+
+  const criarTabuleiro = () =>
+  Array.from({ length: 8 }, (_, r) =>
+    Array.from({ length: 8 }, (_, c) =>
+      (r + c) % 2 === 1 && r < 3 ? "preta" : (r + c) % 2 === 1 && r > 4 ? "branca" : null
+    )
+  );
+
+  const [tabuleiro, setTabuleiro] = useState(criarTabuleiro);
+
+  const imagens: Record<Cor, string> = {
+    preta: pPreta,
+    branca: pBranca,
+  };
+
+  const [selecionada, setSelecionada] = useState<Posicao | null>(null);
+
+  const [historico, setHistorico] = useState<Casa[][][]>([]);
+
+  const [vez, setVez] = useState<Cor>("preta");
+
+  type Cor = "preta" | "branca";
+  type Casa = Cor | null;
+  type Posicao = { r: number; c: number };
+  type Resultado = { valido: boolean; captura: Posicao | null };
+
+  function desfazer() {
+    if (historico.length === 0) return;
+    const anterior = historico[historico.length - 1];
+    setTabuleiro(anterior);
+    setHistorico(historico.slice(0, -1));
+    setVez(vez === "preta" ? "branca" : "preta");
+  }
+
+  function mover(origem: Posicao, destino: Posicao, captura: Posicao | null) {
+    const novo = tabuleiro.map((linha) => [...linha]);
+    novo[destino.r][destino.c] = novo[origem.r][origem.c];
+    novo[origem.r][origem.c] = null;
+    if (captura) novo[captura.r][captura.c] = null;
+    setTabuleiro(novo);
+  }
+
+  function acharCaptura(origem: Posicao, destino: Posicao): Posicao | null {
+    const meioR = (origem.r + destino.r) / 2;
+    const meioC = (origem.c + destino.c) / 2;
+
+    const peca = tabuleiro[origem.r][origem.c];
+    const pecaDoMeio = tabuleiro[meioR][meioC];
+
+    if (pecaDoMeio !== null && pecaDoMeio !== peca) {
+      return { r: meioR, c: meioC };
+    }
+    return null;
+  }
+
+  function movimentoValido(origem: Posicao, destino: Posicao): Resultado{
+
+    const destinoEhBranca = (destino.r + destino.c) % 2 === 0;
+    if (destinoEhBranca) return { valido: false, captura: null }
+
+    const peca = tabuleiro[origem.r][origem.c];
+
+    if (peca !== vez) return { valido: false, captura: null }
+
+    const voltando =
+      (peca === "preta" && destino.r < origem.r) ||
+      (peca === "branca" && destino.r > origem.r);
+    if (voltando) return { valido: false, captura: null }
+
+    const ocupado = (tabuleiro[destino.r][destino.c] !== null);
+    if (ocupado) return { valido: false, captura: null }
+
+    const horizontal = origem.r === destino.r;
+    if (horizontal) return { valido: false, captura: null }
+    
+    if ((Math.abs(origem.r - destino.r) === 2) && (Math.abs(origem.c - destino.c) === 2)){
+      const captura = acharCaptura(origem, destino);
+      if (captura) return { valido: true, captura };
+      return { valido: false, captura: null };
+    }
+
+    const longo = (Math.abs(origem.r - destino.r) > 1);
+    const diagonal = (Math.abs(origem.c - destino.c) !== 1);
+    if (longo || diagonal) return { valido: false, captura: null };
+    
+    return { valido: true, captura: null };
+  }
+
+  function soltarNaCasa(r: number, c: number) {
+    if (selecionada) {
+      const destino = { r, c };
+      const resultado = movimentoValido(selecionada, destino);
+      if (resultado.valido) {
+        setHistorico([...historico, tabuleiro]);
+        mover(selecionada, destino, resultado.captura);
+        setVez(vez === "preta" ? "branca" : "preta");
+      }
+      setSelecionada(null);
+    }
+  }
+
+  return(
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 110px)" }}>
+        {tabuleiro.map((linha, r) =>
+          linha.map((peca, c) => (
+            <div key={`${r}-${c}`} style={{ width: 110, height: 110, display: "flex", alignItems: "center", justifyContent: "center", background: (r + c) % 2 ? "#e80932" : "#eeeed2" }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={() => soltarNaCasa(r, c)}>
+              {peca && <img
+                src={imagens[peca]}
+                alt={`peça ${peca}`}
+                style={{ width: 154, height: 154, objectFit: "contain" }}
+                draggable
+                onDragStart={() => setSelecionada({ r, c })}
+              />}
+            </div>
+          ))
+        )}
+      </div>
+      <button onClick={desfazer}>Desfazer</button>
     </>
-  )
+  );
 }
 
-export default App
+export default Damas;
