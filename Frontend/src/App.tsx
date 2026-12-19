@@ -1,24 +1,29 @@
 import { useState } from "react";
 import pBranca from './assets/Adobe Express - file (2).png';
 import pPreta from './assets/Sem título.png';
-
+import damaPreta from './assets/damaPreta.png'
+import damaBranca from './assets/damaBranca.png'
 
 
 function Damas (){
 
-  const criarTabuleiro = () =>
+  const criarTabuleiro = (): Casa[][] =>
   Array.from({ length: 8 }, (_, r) =>
-    Array.from({ length: 8 }, (_, c) =>
-      (r + c) % 2 === 1 && r < 3 ? "preta" : (r + c) % 2 === 1 && r > 4 ? "branca" : null
+    Array.from({ length: 8 }, (_, c): Casa =>
+      (r + c) % 2 === 1 && r < 3
+        ? { cor: "preta", dama: false }
+        : (r + c) % 2 === 1 && r > 4
+        ? { cor: "branca", dama: false }
+        : null
     )
   );
 
-  const [tabuleiro, setTabuleiro] = useState(criarTabuleiro);
+  const [tabuleiro, setTabuleiro] = useState<Casa[][]>(criarTabuleiro);
 
-  const imagens: Record<Cor, string> = {
-    preta: pPreta,
-    branca: pBranca,
-  };
+  const imagens: Record<Cor, { normal: string; dama: string }> = {
+  preta:  { normal: pPreta,  dama: damaPreta },
+  branca: { normal: pBranca, dama: damaBranca },
+};
 
   const [selecionada, setSelecionada] = useState<Posicao | null>(null);
 
@@ -27,7 +32,8 @@ function Damas (){
   const [vez, setVez] = useState<Cor>("preta");
 
   type Cor = "preta" | "branca";
-  type Casa = Cor | null;
+  type Peca = { cor: Cor; dama: boolean };
+  type Casa = Peca | null;
   type Posicao = { r: number; c: number };
   type Resultado = { valido: boolean; captura: Posicao | null };
 
@@ -54,7 +60,7 @@ function Damas (){
     const peca = tabuleiro[origem.r][origem.c];
     const pecaDoMeio = tabuleiro[meioR][meioC];
 
-    if (pecaDoMeio !== null && pecaDoMeio !== peca) {
+    if (peca !== null && pecaDoMeio !== null && pecaDoMeio.cor !== peca.cor) {
       return { r: meioR, c: meioC };
     }
     return null;
@@ -67,11 +73,11 @@ function Damas (){
 
     const peca = tabuleiro[origem.r][origem.c];
 
-    if (peca !== vez) return { valido: false, captura: null }
+    if (peca?.cor !== vez) return { valido: false, captura: null }
 
     const voltando =
-      (peca === "preta" && destino.r < origem.r) ||
-      (peca === "branca" && destino.r > origem.r);
+      (peca?.cor === "preta" && destino.r < origem.r) ||
+      (peca?.cor === "branca" && destino.r > origem.r);
     if (voltando) return { valido: false, captura: null }
 
     const ocupado = (tabuleiro[destino.r][destino.c] !== null);
@@ -115,7 +121,7 @@ function Damas (){
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => soltarNaCasa(r, c)}>
               {peca && <img
-                src={imagens[peca]}
+                src={imagens[peca.cor][peca.dama ? "dama" : "normal"]}
                 alt={`peça ${peca}`}
                 style={{ width: 154, height: 154, objectFit: "contain" }}
                 draggable
