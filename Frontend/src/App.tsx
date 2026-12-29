@@ -7,8 +7,8 @@ import damaBranca from './assets/damaBranca.png'
 
 function Damas (){
 
-  const criarTabuleiro = (): Casa[][] =>
-  Array.from({ length: 8 }, (_, r) =>
+  const criarTabuleiro = (): Casa[][] =>{
+  const t: Casa[][] = Array.from({ length: 8 }, (_, r) =>
     Array.from({ length: 8 }, (_, c): Casa =>
       (r + c) % 2 === 1 && r < 3
         ? { cor: "preta", dama: false }
@@ -18,6 +18,12 @@ function Damas (){
     )
   );
 
+  // TESTE: remover depois
+  t[4][3] = { cor: "branca", dama: true };
+
+  return t;
+  
+  };
   const [tabuleiro, setTabuleiro] = useState<Casa[][]>(criarTabuleiro);
 
   const imagens: Record<Cor, { normal: string; dama: string }> = {
@@ -47,9 +53,17 @@ function Damas (){
 
   function mover(origem: Posicao, destino: Posicao, captura: Posicao | null) {
     const novo = tabuleiro.map((linha) => [...linha]);
-    novo[destino.r][destino.c] = novo[origem.r][origem.c];
+    const peca = novo[origem.r][origem.c];
+    if (!peca) return;
+
+    const chegouNoFim =
+      (peca.cor === "branca" && destino.r === 0) ||
+      (peca.cor === "preta" && destino.r === 7);
+
+    novo[destino.r][destino.c] = { ...peca, dama: peca.dama || chegouNoFim };
     novo[origem.r][origem.c] = null;
     if (captura) novo[captura.r][captura.c] = null;
+
     setTabuleiro(novo);
   }
 
@@ -78,7 +92,7 @@ function Damas (){
     const voltando =
       (peca?.cor === "preta" && destino.r < origem.r) ||
       (peca?.cor === "branca" && destino.r > origem.r);
-    if (voltando) return { valido: false, captura: null }
+    if (peca?.dama !== true && voltando) return { valido: false, captura: null }
 
     const ocupado = (tabuleiro[destino.r][destino.c] !== null);
     if (ocupado) return { valido: false, captura: null }
